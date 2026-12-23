@@ -1,1 +1,61 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MASTI - Social Media</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <h1>MASTI</h1>
+    <div class="nav-actions">
+      <button id="themeBtn">🌙</button>
+      <button onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="welcome">
+      <h2>Share your vibe.</h2>
+      <p>Connect your world with MASTI.</p>
+    </section>
+
+    <section class="auth-card" id="authSection">
+      <h2>Welcome to MASTI</h2>
+      <input id="username" placeholder="Enter your username">
+      <input id="email" type="email" placeholder="Enter your email">
+      <input id="password" type="password" placeholder="Enter password">
+      <button onclick="login()">Login / Sign Up</button>
+      <p id="authMessage"></p>
+    </section>
+
+    <section id="appSection" hidden>
+      <div class="stories">
+        <h2>Stories</h2>
+        <div class="story-list">
+          <div class="story">＋<span>Your Story</span></div>
+          <div class="story">😊<span>Friends</span></div>
+          <div class="story">🔥<span>Trending</span></div>
+        </div>
+      </div>
+
+      <div class="create-post">
+        <h2>Create Post</h2>
+        <textarea id="postText" placeholder="What's happening?"></textarea>
+        <input type="file" id="postImage" accept="image/*,video/*">
+        <button onclick="createPost()">Share Post</button>
+      </div>
+
+      <div id="feed">
+        <h2>Explore Feed</h2>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
+
