@@ -1,45 +1,37 @@
 
-// ==========================================
-// MASTI SOCIAL MEDIA - COMPLETE SCRIPT
-// ==========================================
+// ========================================
+// MASTI - INSTAGRAM STYLE SOCIAL APP
+// ========================================
 
-// SUPABASE CONFIGURATION
 const SUPABASE_URL = "https://zlgyrmtheipqymldawur.supabase.co";
-
-const SUPABASE_KEY =
-  "sb_publishable_Psf4o3l6DtKoSdH6DKROUA_9M_Nqc8r";
+const SUPABASE_KEY = "sb_publishable_Psf4o3l6DtKoSdH6DKROUA_9M_Nqc8r";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
 
-// GLOBAL VARIABLES
 let currentUser = null;
+let currentPosts = [];
 
 const authSection = document.getElementById("authSection");
 const appSection = document.getElementById("appSection");
 const feed = document.getElementById("feed");
 
 
-// ==========================================
-// SHOW MESSAGE
-// ==========================================
+// ========================================
+// AUTH MESSAGES
+// ========================================
 
 function showMessage(message) {
-  const authMessage = document.getElementById("authMessage");
-
-  if (authMessage) {
-    authMessage.textContent = message;
-  } else {
-    alert(message);
-  }
+  const element = document.getElementById("authMessage");
+  if (element) element.textContent = message;
 }
 
 
-// ==========================================
-// CREATE / UPDATE USER PROFILE
-// ==========================================
+// ========================================
+// USER PROFILE
+// ========================================
 
 async function ensureProfile(user) {
   const username =
@@ -51,35 +43,22 @@ async function ensureProfile(user) {
   const { error } = await supabaseClient
     .from("profiles")
     .upsert(
-      {
-        id: user.id,
-        username: username
-      },
-      {
-        onConflict: "id",
-        ignoreDuplicates: true
-      }
+      { id: user.id, username },
+      { onConflict: "id", ignoreDuplicates: true }
     );
 
-  if (error) {
-    console.error("Profile error:", error.message);
-  }
+  if (error) console.error("Profile:", error.message);
 }
 
 
-// ==========================================
+// ========================================
 // CREATE ACCOUNT
-// ==========================================
+// ========================================
 
 async function login() {
-  const username =
-    document.getElementById("username").value.trim();
-
-  const email =
-    document.getElementById("email").value.trim();
-
-  const password =
-    document.getElementById("password").value;
+  const username = document.getElementById("username").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
 
   if (!username || !email || !password) {
     showMessage("Please fill all fields.");
@@ -91,15 +70,15 @@ async function login() {
     return;
   }
 
-  showMessage("Creating your account...");
+  showMessage("Creating account...");
 
   try {
     const { data, error } = await supabaseClient.auth.signUp({
-      email: email,
-      password: password,
+      email,
+      password,
       options: {
         data: {
-          username: username,
+          username,
           full_name: username
         }
       }
@@ -107,34 +86,26 @@ async function login() {
 
     if (error) throw error;
 
-    if (data.user) {
-      if (data.session) {
-        currentUser = data.user;
-        await ensureProfile(currentUser);
-        showApp();
-      } else {
-        showMessage(
-          "Account created! Please verify your email, then login."
-        );
-      }
+    if (data.session) {
+      currentUser = data.user;
+      await ensureProfile(currentUser);
+      showApp();
+    } else {
+      showMessage("Account created! Verify your email, then login.");
     }
-
   } catch (error) {
     showMessage("Signup failed: " + error.message);
   }
 }
 
 
-// ==========================================
+// ========================================
 // LOGIN
-// ==========================================
+// ========================================
 
 async function signIn() {
-  const email =
-    document.getElementById("email").value.trim();
-
-  const password =
-    document.getElementById("password").value;
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
 
   if (!email || !password) {
     showMessage("Enter email and password.");
@@ -144,90 +115,96 @@ async function signIn() {
   showMessage("Logging in...");
 
   try {
-    const { data, error } =
-      await supabaseClient.auth.signInWithPassword({
-        email: email,
-        password: password
-      });
+    const { data, error } = await supabaseClient.auth
+      .signInWithPassword({ email, password });
 
     if (error) throw error;
 
     currentUser = data.user;
-
     await ensureProfile(currentUser);
-
     showApp();
-
   } catch (error) {
     showMessage("Login failed: " + error.message);
   }
 }
 
 
-// ==========================================
+// ========================================
 // LOGOUT
-// ==========================================
+// ========================================
 
 async function logout() {
   const { error } = await supabaseClient.auth.signOut();
 
   if (error) {
-    alert("Logout failed: " + error.message);
+    alert(error.message);
     return;
   }
 
   currentUser = null;
-
   location.reload();
 }
 
 
-// ==========================================
-// SHOW DASHBOARD
-// ==========================================
+// ========================================
+// SHOW APP
+// ========================================
 
 function showApp() {
-  if (authSection) {
-    authSection.hidden = true;
-  }
+  authSection.hidden = true;
+  appSection.hidden = false;
 
-  if (appSection) {
-    appSection.hidden = false;
-  }
-
-  loadPosts();
+  showPage("home");
 }
 
 
-// ==========================================
-// CREATE POST - IMAGE / VIDEO UPLOAD
-// ==========================================
+// ========================================
+// PAGE NAVIGATION
+// ========================================
+
+function showPage(page) {
+  const pages = [
+    "home",
+    "create",
+    "explore",
+    "reels",
+    "profile",
+    "messages",
+    "notifications"
+  ];
+
+  pages.forEach(name => {
+    const element = document.getElementById(name + "Page");
+    if (element) element.hidden = name !== page;
+  });
+
+  if (page === "home") loadPosts();
+  if (page === "explore") loadExplore();
+  if (page === "reels") loadReels();
+  if (page === "profile") loadProfile();
+}
+
+
+// ========================================
+// CREATE POST
+// ========================================
 
 async function createPost() {
-  if (!currentUser) {
-    alert("Please login first.");
-    return;
-  }
+  if (!currentUser) return alert("Please login first.");
 
-  const caption =
-    document.getElementById("postText").value.trim();
-
-  const fileInput =
-    document.getElementById("postImage");
-
+  const caption = document.getElementById("postText").value.trim();
+  const fileInput = document.getElementById("postImage");
   const file = fileInput.files[0];
 
   if (!caption && !file) {
-    alert("Write something or select a photo/video.");
-    return;
+    return alert("Write something or select media.");
   }
 
   let mediaUrl = null;
   let mediaType = null;
-  let uploadedFilePath = null;
+  let filePath = null;
 
-  const button =
-    document.querySelector(".create-post button");
+  const button = document.querySelector("#createPage .primary-btn");
 
   if (button) {
     button.disabled = true;
@@ -235,10 +212,8 @@ async function createPost() {
   }
 
   try {
-
-    // UPLOAD MEDIA
     if (file) {
-      const allowedTypes = [
+      const allowed = [
         "image/jpeg",
         "image/png",
         "image/webp",
@@ -248,82 +223,67 @@ async function createPost() {
         "video/quicktime"
       ];
 
-      if (!allowedTypes.includes(file.type)) {
-        throw new Error("Unsupported image/video format.");
+      if (!allowed.includes(file.type)) {
+        throw new Error("Unsupported media format.");
       }
 
       if (file.size > 50 * 1024 * 1024) {
         throw new Error("Maximum file size is 50 MB.");
       }
 
-      mediaType = file.type.startsWith("video/")
-        ? "video"
-        : "image";
+      mediaType = file.type.startsWith("video/") ? "video" : "image";
 
-      const extension =
-        file.name.split(".").pop().toLowerCase();
+      const extension = file.name.split(".").pop().toLowerCase();
 
-      uploadedFilePath =
-        currentUser.id +
-        "/" +
-        Date.now() +
-        "-" +
+      filePath =
+        currentUser.id + "/" +
+        Date.now() + "-" +
         Math.random().toString(36).slice(2) +
-        "." +
-        extension;
+        "." + extension;
 
-      const { error: uploadError } =
-        await supabaseClient.storage
-          .from("masti-posts")
-          .upload(uploadedFilePath, file, {
-            cacheControl: "3600",
-            upsert: false,
-            contentType: file.type
-          });
+      const { error: uploadError } = await supabaseClient.storage
+        .from("masti-posts")
+        .upload(filePath, file, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: file.type
+        });
 
       if (uploadError) throw uploadError;
 
-      const { data: publicData } =
-        supabaseClient.storage
-          .from("masti-posts")
-          .getPublicUrl(uploadedFilePath);
+      const { data } = supabaseClient.storage
+        .from("masti-posts")
+        .getPublicUrl(filePath);
 
-      mediaUrl = publicData.publicUrl;
+      mediaUrl = data.publicUrl;
     }
 
-    // SAVE POST IN DATABASE
-    const { error: postError } =
-      await supabaseClient
-        .from("posts")
-        .insert({
-          user_id: currentUser.id,
-          caption: caption,
-          media_url: mediaUrl,
-          media_type: mediaType
-        });
+    const { error } = await supabaseClient
+      .from("posts")
+      .insert({
+        user_id: currentUser.id,
+        caption,
+        media_url: mediaUrl,
+        media_type: mediaType
+      });
 
-    if (postError) throw postError;
+    if (error) throw error;
 
     document.getElementById("postText").value = "";
     fileInput.value = "";
 
-    alert("Your post has been shared!");
-
-    await loadPosts();
+    alert("Post shared successfully!");
+    showPage("home");
 
   } catch (error) {
-
-    // REMOVE UPLOADED FILE IF POST SAVE FAILED
-    if (uploadedFilePath) {
+    if (filePath) {
       await supabaseClient.storage
         .from("masti-posts")
-        .remove([uploadedFilePath]);
+        .remove([filePath]);
     }
 
     alert("Post failed: " + error.message);
-
   } finally {
-
     if (button) {
       button.disabled = false;
       button.textContent = "Share Post";
@@ -332,25 +292,14 @@ async function createPost() {
 }
 
 
-// ==========================================
-// DELETE OWN POST
-// ==========================================
+// ========================================
+// DELETE POST
+// ========================================
 
 async function deletePost(postId, mediaUrl) {
-  if (!currentUser) {
-    alert("Please login first.");
-    return;
-  }
-
-  const confirmed = confirm(
-    "Are you sure you want to delete this post?"
-  );
-
-  if (!confirmed) return;
+  if (!confirm("Delete this post permanently?")) return;
 
   try {
-
-    // DELETE POST FROM DATABASE
     const { data, error } = await supabaseClient
       .from("posts")
       .delete()
@@ -361,46 +310,31 @@ async function deletePost(postId, mediaUrl) {
     if (error) throw error;
 
     if (!data || data.length === 0) {
-      alert("You can delete only your own posts.");
-      return;
+      return alert("You can delete only your own posts.");
     }
 
-    // DELETE MEDIA FROM STORAGE
     if (mediaUrl) {
       try {
         const url = new URL(mediaUrl);
-
-        const marker =
-          "/storage/v1/object/public/masti-posts/";
-
+        const marker = "/storage/v1/object/public/masti-posts/";
         const index = url.pathname.indexOf(marker);
 
         if (index !== -1) {
-          const filePath = decodeURIComponent(
+          const path = decodeURIComponent(
             url.pathname.substring(index + marker.length)
           );
 
-          const { error: storageError } =
-            await supabaseClient.storage
-              .from("masti-posts")
-              .remove([filePath]);
-
-          if (storageError) {
-            console.error(
-              "Media cleanup error:",
-              storageError.message
-            );
-          }
+          await supabaseClient.storage
+            .from("masti-posts")
+            .remove([path]);
         }
-
-      } catch (storageError) {
-        console.error("Media cleanup error:", storageError);
+      } catch (error) {
+        console.error("Media cleanup:", error);
       }
     }
 
-    alert("Post deleted successfully!");
-
-    await loadPosts();
+    alert("Post deleted.");
+    loadPosts();
 
   } catch (error) {
     alert("Delete failed: " + error.message);
@@ -408,247 +342,419 @@ async function deletePost(postId, mediaUrl) {
 }
 
 
-// ==========================================
-// LOAD POSTS / EXPLORE FEED
-// ==========================================
+// ========================================
+// CREATE POST CARD
+// ========================================
+
+function makePostCard(post, username) {
+  const card = document.createElement("article");
+  card.className = "post";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "◉ @" + username;
+  card.appendChild(heading);
+
+  if (post.caption) {
+    const caption = document.createElement("p");
+    caption.textContent = post.caption;
+    card.appendChild(caption);
+  }
+
+  if (post.media_url) {
+    const media = document.createElement(
+      post.media_type === "video" ? "video" : "img"
+    );
+
+    media.src = post.media_url;
+    media.style.width = "100%";
+    media.style.maxHeight = "550px";
+    media.style.objectFit = "contain";
+    media.style.borderRadius = "12px";
+
+    if (post.media_type === "video") {
+      media.controls = true;
+      media.playsInline = true;
+    } else {
+      media.loading = "lazy";
+      media.alt = "MASTI post";
+    }
+
+    card.appendChild(media);
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "post-actions";
+
+  const likeButton = document.createElement("button");
+  likeButton.textContent = "♡ Like";
+  likeButton.onclick = () => toggleLike(post.id, likeButton);
+
+  const commentButton = document.createElement("button");
+  commentButton.textContent = "💬 Comment";
+  commentButton.onclick = () => addComment(post.id, card);
+
+  const shareButton = document.createElement("button");
+  shareButton.textContent = "↗ Share";
+  shareButton.onclick = () => sharePost(post);
+
+  actions.append(likeButton, commentButton, shareButton);
+  card.appendChild(actions);
+
+  const date = document.createElement("small");
+  date.textContent = post.created_at
+    ? new Date(post.created_at).toLocaleString()
+    : "";
+
+  card.appendChild(date);
+
+  if (post.user_id === currentUser.id) {
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "🗑 Delete Post";
+    deleteButton.className = "delete-post";
+    deleteButton.onclick = () => deletePost(post.id, post.media_url);
+    card.appendChild(deleteButton);
+  }
+
+  return card;
+}
+
+
+// ========================================
+// LOAD HOME FEED
+// ========================================
+
+async function getPosts() {
+  const { data, error } = await supabaseClient
+    .from("posts")
+    .select("id,user_id,caption,media_url,media_type,created_at")
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  const userIds = [...new Set((data || []).map(p => p.user_id))];
+  const profileMap = {};
+
+  if (userIds.length) {
+    const { data: profiles } = await supabaseClient
+      .from("profiles")
+      .select("id,username")
+      .in("id", userIds);
+
+    (profiles || []).forEach(profile => {
+      profileMap[profile.id] = profile.username;
+    });
+  }
+
+  return (data || []).map(post => ({
+    ...post,
+    username: profileMap[post.user_id] || "MASTI User"
+  }));
+}
 
 async function loadPosts() {
   if (!currentUser || !feed) return;
 
-  feed.innerHTML =
-    "<h2>Explore Feed</h2><p>Loading posts...</p>";
+  feed.innerHTML = "<p>Loading posts...</p>";
 
   try {
+    currentPosts = await getPosts();
+    feed.innerHTML = "";
 
-    const { data: posts, error } =
-      await supabaseClient
-        .from("posts")
-        .select(
-          "id,user_id,caption,media_url,media_type,created_at"
-        )
-        .order("created_at", {
-          ascending: false
-        });
-
-    if (error) throw error;
-
-    const userIds = [
-      ...new Set((posts || []).map(post => post.user_id))
-    ];
-
-    let profileMap = {};
-
-    // LOAD USERNAMES
-    if (userIds.length > 0) {
-      const { data: profiles, error: profileError } =
-        await supabaseClient
-          .from("profiles")
-          .select("id,username")
-          .in("id", userIds);
-
-      if (profileError) {
-        console.error("Profile loading error:", profileError);
-      }
-
-      (profiles || []).forEach(profile => {
-        profileMap[profile.id] = profile.username;
-      });
-    }
-
-    feed.innerHTML = "<h2>Explore Feed</h2>";
-
-    if (!posts || posts.length === 0) {
-      feed.innerHTML +=
-        "<p>No posts yet. Be the first to share!</p>";
+    if (!currentPosts.length) {
+      feed.textContent = "No posts yet. Be the first to share!";
       return;
     }
 
-    // DISPLAY EACH POST
-    posts.forEach(post => {
-
-      const card = document.createElement("article");
-      card.className = "post";
-
-      // USERNAME
-      const heading = document.createElement("h3");
-
-      heading.textContent =
-        "@" +
-        (profileMap[post.user_id] || "MASTI User");
-
-      card.appendChild(heading);
-
-      // CAPTION
-      const paragraph = document.createElement("p");
-
-      paragraph.textContent = post.caption || "";
-
-      card.appendChild(paragraph);
-
-      // IMAGE / VIDEO
-      if (post.media_url) {
-
-        const media = document.createElement(
-          post.media_type === "video"
-            ? "video"
-            : "img"
-        );
-
-        media.src = post.media_url;
-
-        if (post.media_type === "video") {
-          media.controls = true;
-          media.playsInline = true;
-          media.preload = "metadata";
-        } else {
-          media.alt = "MASTI post";
-          media.loading = "lazy";
-        }
-
-        media.style.width = "100%";
-        media.style.maxHeight = "500px";
-        media.style.objectFit = "contain";
-        media.style.borderRadius = "12px";
-
-        card.appendChild(media);
-      }
-
-      // POST DATE
-      const date = document.createElement("small");
-
-      date.textContent = post.created_at
-        ? new Date(post.created_at).toLocaleString()
-        : "";
-
-      card.appendChild(date);
-
-      // DELETE BUTTON - ONLY POST OWNER
-      if (post.user_id === currentUser.id) {
-
-        const deleteButton =
-          document.createElement("button");
-
-        deleteButton.textContent = "🗑️ Delete Post";
-        deleteButton.className = "delete-post";
-
-        deleteButton.onclick = () => {
-          deletePost(post.id, post.media_url);
-        };
-
-        card.appendChild(deleteButton);
-      }
-
-      feed.appendChild(card);
+    currentPosts.forEach(post => {
+      feed.appendChild(makePostCard(post, post.username));
     });
+  } catch (error) {
+    feed.textContent = "Could not load posts: " + error.message;
+  }
+}
+
+
+// ========================================
+// LIKE / UNLIKE
+// ========================================
+
+async function toggleLike(postId, button) {
+  try {
+    const { data: existing, error: findError } = await supabaseClient
+      .from("likes")
+      .select("id")
+      .eq("post_id", postId)
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+
+    if (findError) throw findError;
+
+    if (existing) {
+      const { error } = await supabaseClient
+        .from("likes")
+        .delete()
+        .eq("id", existing.id);
+
+      if (error) throw error;
+      button.textContent = "♡ Like";
+    } else {
+      const { error } = await supabaseClient
+        .from("likes")
+        .insert({
+          post_id: postId,
+          user_id: currentUser.id
+        });
+
+      if (error) throw error;
+      button.textContent = "♥ Liked";
+    }
+  } catch (error) {
+    alert("Like failed: " + error.message);
+  }
+}
+
+
+// ========================================
+// COMMENTS
+// ========================================
+
+async function addComment(postId, card) {
+  const content = prompt("Write your comment:");
+
+  if (!content || !content.trim()) return;
+
+  try {
+    const { error } = await supabaseClient
+      .from("comments")
+      .insert({
+        post_id: postId,
+        user_id: currentUser.id,
+        content: content.trim()
+      });
+
+    if (error) throw error;
+
+    alert("Comment added!");
+    await loadComments(postId, card);
 
   } catch (error) {
+    alert("Comment failed: " + error.message);
+  }
+}
 
-    feed.textContent =
-      "Could not load posts: " + error.message;
+async function loadComments(postId, card) {
+  try {
+    const { data, error } = await supabaseClient
+      .from("comments")
+      .select("content,user_id,created_at")
+      .eq("post_id", postId)
+      .order("created_at", { ascending: true });
 
+    if (error) throw error;
+
+    let area = card.querySelector(".comments-area");
+
+    if (!area) {
+      area = document.createElement("div");
+      area.className = "comments-area";
+      card.appendChild(area);
+    }
+
+    area.innerHTML = "";
+
+    (data || []).forEach(comment => {
+      const line = document.createElement("p");
+      line.textContent = comment.content;
+      area.appendChild(line);
+    });
+  } catch (error) {
+    console.error("Comments:", error.message);
   }
 }
 
 
-// ==========================================
-// DARK / LIGHT THEME
-// ==========================================
+// ========================================
+// SHARE POST
+// ========================================
 
-const themeBtn = document.getElementById("themeBtn");
+async function sharePost(post) {
+  const url = location.origin + "/#post-" + post.id;
 
-if (themeBtn) {
-
-  themeBtn.addEventListener("click", () => {
-
-    document.body.classList.toggle("light-theme");
-
-    const isLight =
-      document.body.classList.contains("light-theme");
-
-    themeBtn.textContent = isLight ? "☀️" : "🌙";
-
-    localStorage.setItem(
-      "masti-theme",
-      isLight ? "light" : "dark"
-    );
-
-  });
-
+  try {
+    if (navigator.share) {
+      await navigator.share({
+        title: "MASTI Post",
+        text: post.caption || "Check out this MASTI post!",
+        url
+      });
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(url);
+      alert("Post link copied!");
+    } else {
+      prompt("Copy this post link:", url);
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      alert("Unable to share this post.");
+    }
+  }
 }
+
+
+// ========================================
+// EXPLORE
+// ========================================
+
+async function loadExplore() {
+  const area = document.getElementById("exploreFeed");
+  area.innerHTML = "Loading...";
+
+  try {
+    const posts = await getPosts();
+    area.innerHTML = "";
+
+    posts.forEach(post => {
+      area.appendChild(makePostCard(post, post.username));
+    });
+
+    if (!posts.length) area.textContent = "No posts to explore.";
+  } catch (error) {
+    area.textContent = error.message;
+  }
+}
+
+
+// ========================================
+// REELS
+// ========================================
+
+async function loadReels() {
+  const area = document.getElementById("reelsFeed");
+  area.innerHTML = "Loading videos...";
+
+  try {
+    const posts = await getPosts();
+    const videos = posts.filter(post => post.media_type === "video");
+
+    area.innerHTML = "";
+
+    videos.forEach(post => {
+      area.appendChild(makePostCard(post, post.username));
+    });
+
+    if (!videos.length) area.textContent = "No Reels available yet.";
+  } catch (error) {
+    area.textContent = error.message;
+  }
+}
+
+
+// ========================================
+// PROFILE
+// ========================================
+
+async function loadProfile() {
+  if (!currentUser) return;
+
+  const { data: profile } = await supabaseClient
+    .from("profiles")
+    .select("username")
+    .eq("id", currentUser.id)
+    .maybeSingle();
+
+  document.getElementById("profileUsername").textContent =
+    "@" + (profile?.username || "MASTI User");
+
+  const posts = await getPosts();
+  const mine = posts.filter(p => p.user_id === currentUser.id);
+
+  document.getElementById("myPostCount").textContent = mine.length;
+
+  const area = document.getElementById("myPosts");
+  area.innerHTML = "";
+
+  mine.forEach(post => {
+    area.appendChild(makePostCard(post, post.username));
+  });
+}
+
+
+// ========================================
+// SEARCH
+// ========================================
+
+const searchInput = document.getElementById("searchInput");
+
+if (searchInput) {
+  searchInput.addEventListener("input", async () => {
+    const query = searchInput.value.trim().toLowerCase();
+    if (!query) return;
+
+    showPage("explore");
+
+    const area = document.getElementById("exploreFeed");
+    area.innerHTML = "Searching...";
+
+    try {
+      const posts = await getPosts();
+
+      const results = posts.filter(post =>
+        post.username.toLowerCase().includes(query) ||
+        (post.caption || "").toLowerCase().includes(query)
+      );
+
+      area.innerHTML = "";
+
+      results.forEach(post => {
+        area.appendChild(makePostCard(post, post.username));
+      });
+
+      if (!results.length) area.textContent = "No matching posts.";
+    } catch (error) {
+      area.textContent = error.message;
+    }
+  });
+}
+
+
+// ========================================
+// THEME
+// ========================================
 
 function loadTheme() {
-
-  const savedTheme =
-    localStorage.getItem("masti-theme");
-
-  if (savedTheme === "light") {
-    document.body.classList.add("light-theme");
-
-    if (themeBtn) {
-      themeBtn.textContent = "☀️";
-    }
-  }
+  document.body.classList.add("light-theme");
 }
 
 
-// ==========================================
-// RESTORE LOGIN SESSION
-// ==========================================
+// ========================================
+// RESTORE SESSION
+// ========================================
 
 async function initializeApp() {
-
   loadTheme();
 
-  const {
-    data: { session },
-    error
-  } = await supabaseClient.auth.getSession();
+  const { data, error } = await supabaseClient.auth.getSession();
 
-  if (error) {
-    console.error("Session error:", error.message);
-  }
+  if (error) console.error(error.message);
 
-  if (session && session.user) {
-
-    currentUser = session.user;
-
+  if (data.session?.user) {
+    currentUser = data.session.user;
     await ensureProfile(currentUser);
-
     showApp();
-
   } else {
-
     currentUser = null;
-
-    if (authSection) {
-      authSection.hidden = false;
-    }
-
-    if (appSection) {
-      appSection.hidden = true;
-    }
+    authSection.hidden = false;
+    appSection.hidden = true;
   }
-
 }
 
 
-// ==========================================
-// AUTH STATE LISTENER
-// ==========================================
+// ========================================
+// START
+// ========================================
 
-supabaseClient.auth.onAuthStateChange(
-  (event, session) => {
-
-    if (event === "SIGNED_OUT") {
-      currentUser = null;
-    }
-
-  }
-);
-
-
-// ==========================================
-// START MASTI
-// ==========================================
+supabaseClient.auth.onAuthStateChange((event) => {
+  if (event === "SIGNED_OUT") currentUser = null;
+});
 
 initializeApp();
