@@ -132,3 +132,15 @@ body.dark textarea {
 [hidden] {
   display: none !important;
 }
+.delete-post {
+  display: block;
+  margin-top: 14px;
+  background: #dc3545;
+  color: white;
+  padding: 10px 16px;
+  border-radius: 9px;
+}
+
+.delete-post:hover {
+  background: #b02a37;
+}
