@@ -4,60 +4,211 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MASTI - Social Media</title>
+  <meta name="theme-color" content="#ffffff">
+  <title>MASTI - Connect Your World</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <header class="navbar">
-    <h1>MASTI</h1>
-    <div class="nav-actions">
-      <button id="themeBtn">🌙</button>
-      <button onclick="logout()">Logout</button>
+<!-- LOGIN PAGE -->
+<section id="authSection" class="auth-page">
+
+  <div class="anime-world">
+    <div class="sun-glow"></div>
+    <div class="sun"></div>
+    <div class="orbit orbit-one"></div>
+    <div class="orbit orbit-two"></div>
+
+    <div class="cloud cloud-one"></div>
+    <div class="cloud cloud-two"></div>
+    <div class="cloud cloud-three"></div>
+
+    <div class="mountain mountain-back"></div>
+    <div class="mountain mountain-front"></div>
+
+    <div class="floating-ball ball-one"></div>
+    <div class="floating-ball ball-two"></div>
+    <div class="floating-ball ball-three"></div>
+
+    <div class="anime-caption">
+      <span>WELCOME TO</span>
+      <h1>MASTI</h1>
+      <p>Share your vibe. Connect your world.</p>
+    </div>
+  </div>
+
+  <div class="auth-card">
+    <div class="brand-logo">M</div>
+    <h2>Welcome to MASTI</h2>
+    <p class="auth-subtitle">Your world. Your people. Your vibe.</p>
+
+    <div class="auth-fields">
+      <input id="username" placeholder="Choose username" autocomplete="username">
+      <input id="email" type="email" placeholder="Email address" autocomplete="email">
+      <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+
+      <button class="primary-btn" onclick="login()">Create Account</button>
+      <button class="secondary-btn" onclick="signIn()">Login</button>
+
+      <p id="authMessage" class="auth-message"></p>
+    </div>
+
+    <p class="auth-footer">By continuing, you agree to use MASTI responsibly.</p>
+  </div>
+</section>
+
+
+<!-- MAIN APP -->
+<div id="appSection" hidden>
+
+  <header class="topbar">
+    <a class="logo" href="#" onclick="showPage('home');return false">MASTI</a>
+
+    <div class="search-box">
+      <span>⌕</span>
+      <input id="searchInput" placeholder="Search MASTI">
+    </div>
+
+    <div class="top-actions">
+      <button onclick="showPage('home')" title="Home">⌂</button>
+      <button onclick="showPage('messages')" title="Messages">✉</button>
+      <button onclick="showPage('create')" title="Create">＋</button>
+      <button onclick="showPage('profile')" title="Profile">◉</button>
+      <button onclick="logout()" title="Logout">↪</button>
     </div>
   </header>
 
-  <main class="container">
-    <section class="welcome">
-      <h2>Share your vibe.</h2>
-      <p>Connect your world with MASTI.</p>
-    </section>
+  <main class="app-layout">
 
-    <section class="auth-card" id="authSection">
-      <h2>Welcome to MASTI</h2>
-      <input id="username" placeholder="Enter your username">
-      <input id="email" type="email" placeholder="Enter your email">
-      <input id="password" type="password" placeholder="Enter password">
-      <button onclick="login()">Create Account</button>
-<button onclick="signIn()">Login</button>
-      <p id="authMessage"></p>
-    </section>
+    <aside class="sidebar">
+      <button onclick="showPage('home')">⌂ <span>Home</span></button>
+      <button onclick="showPage('explore')">⌕ <span>Explore</span></button>
+      <button onclick="showPage('reels')">▣ <span>Reels</span></button>
+      <button onclick="showPage('messages')">✉ <span>Messages</span></button>
+      <button onclick="showPage('notifications')">♡ <span>Notifications</span></button>
+      <button onclick="showPage('create')">＋ <span>Create Post</span></button>
+      <button onclick="showPage('profile')">◉ <span>Profile</span></button>
+      <button onclick="logout()">↪ <span>Logout</span></button>
+    </aside>
 
-    <section id="appSection" hidden>
-      <div class="stories">
-        <h2>Stories</h2>
-        <div class="story-list">
-          <div class="story">＋<span>Your Story</span></div>
-          <div class="story">😊<span>Friends</span></div>
-          <div class="story">🔥<span>Trending</span></div>
+    <section class="main-content">
+
+      <!-- HOME -->
+      <section id="homePage" class="page">
+        <div class="stories-card">
+          <h3>Stories</h3>
+          <div class="story-list">
+            <button class="story-item" onclick="showPage('create')">
+              <span class="story-circle add-story">＋</span>
+              <small>Your Story</small>
+            </button>
+            <div class="story-item">
+              <span class="story-circle">🔥</span>
+              <small>Trending</small>
+            </div>
+            <div class="story-item">
+              <span class="story-circle">😊</span>
+              <small>Friends</small>
+            </div>
+            <div class="story-item">
+              <span class="story-circle">🌟</span>
+              <small>Popular</small>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div class="create-post">
-        <h2>Create Post</h2>
-        <textarea id="postText" placeholder="What's happening?"></textarea>
-        <input type="file" id="postImage" accept="image/*,video/*">
-        <button onclick="createPost()">Share Post</button>
-      </div>
+        <div class="feed-heading">
+          <h2>Home Feed</h2>
+          <span>Discover your world</span>
+        </div>
+        <div id="feed"></div>
+      </section>
 
-      <div id="feed">
-        <h2>Explore Feed</h2>
-      </div>
+      <!-- CREATE -->
+      <section id="createPage" class="page" hidden>
+        <div class="panel">
+          <h2>Create Post</h2>
+          <textarea id="postText" placeholder="What's happening?"></textarea>
+          <input type="file" id="postImage" accept="image/*,video/*">
+          <button class="primary-btn" onclick="createPost()">Share Post</button>
+        </div>
+      </section>
+
+      <!-- EXPLORE -->
+      <section id="explorePage" class="page" hidden>
+        <div class="panel">
+          <h2>Explore</h2>
+          <p>Discover posts from the MASTI community.</p>
+          <div id="exploreFeed"></div>
+        </div>
+      </section>
+
+      <!-- REELS -->
+      <section id="reelsPage" class="page" hidden>
+        <div class="panel">
+          <h2>Reels</h2>
+          <p>Short videos shared by the community.</p>
+          <div id="reelsFeed"></div>
+        </div>
+      </section>
+
+      <!-- PROFILE -->
+      <section id="profilePage" class="page" hidden>
+        <div class="panel profile-panel">
+          <div class="profile-avatar">M</div>
+          <h2 id="profileUsername">My Profile</h2>
+          <div class="profile-stats">
+            <div><strong id="myPostCount">0</strong><span>Posts</span></div>
+            <div><strong>0</strong><span>Followers</span></div>
+            <div><strong>0</strong><span>Following</span></div>
+          </div>
+          <h3>My Posts</h3>
+          <div id="myPosts"></div>
+        </div>
+      </section>
+
+      <!-- MESSAGES -->
+      <section id="messagesPage" class="page" hidden>
+        <div class="panel">
+          <h2>Messages</h2>
+          <p>Messaging feature coming soon.</p>
+        </div>
+      </section>
+
+      <!-- NOTIFICATIONS -->
+      <section id="notificationsPage" class="page" hidden>
+        <div class="panel">
+          <h2>Notifications</h2>
+          <p>Your activity notifications will appear here.</p>
+        </div>
+      </section>
+
     </section>
+
+    <aside class="right-sidebar">
+      <div class="panel">
+        <h3>About MASTI</h3>
+        <p>Connect, create and share your moments.</p>
+      </div>
+      <div class="panel">
+        <h3>Community</h3>
+        <p>Be creative. Be respectful. Be yourself.</p>
+      </div>
+    </aside>
+
   </main>
 
- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js"></script>
+  <nav class="mobile-nav">
+    <button onclick="showPage('home')">⌂<small>Home</small></button>
+    <button onclick="showPage('explore')">⌕<small>Explore</small></button>
+    <button onclick="showPage('create')">＋<small>Create</small></button>
+    <button onclick="showPage('reels')">▣<small>Reels</small></button>
+    <button onclick="showPage('profile')">◉<small>Profile</small></button>
+  </nav>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
 </body>
 </html>
-
