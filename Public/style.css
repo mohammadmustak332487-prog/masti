@@ -1,0 +1,134 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f3f5fa;
+  color: #182033;
+  transition: .3s;
+}
+
+.navbar {
+  background: #101b35;
+  color: white;
+  padding: 14px 6%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+}
+
+.navbar h1 {
+  color: #8b7cff;
+  letter-spacing: 2px;
+}
+
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 18px;
+  background: #725cff;
+  color: white;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.nav-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.container {
+  width: min(900px, 94%);
+  margin: 25px auto;
+}
+
+.welcome {
+  text-align: center;
+  padding: 25px;
+}
+
+.welcome h2 {
+  font-size: 30px;
+}
+
+.auth-card,
+.create-post,
+.stories,
+.post {
+  background: white;
+  padding: 20px;
+  border-radius: 16px;
+  margin-bottom: 20px;
+  box-shadow: 0 5px 20px #0000000d;
+}
+
+input,
+textarea {
+  width: 100%;
+  padding: 13px;
+  margin: 8px 0;
+  border: 1px solid #d8dbea;
+  border-radius: 9px;
+  font-size: 15px;
+}
+
+textarea {
+  min-height: 90px;
+}
+
+.story-list {
+  display: flex;
+  gap: 15px;
+  overflow-x: auto;
+}
+
+.story {
+  min-width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  background: #eeeaff;
+  display: grid;
+  place-items: center;
+  border: 3px solid #806bff;
+}
+
+.story span {
+  font-size: 10px;
+}
+
+.post img,
+.post video {
+  width: 100%;
+  max-height: 450px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-top: 10px;
+}
+
+body.dark {
+  background: #081225;
+  color: #f4f5ff;
+}
+
+body.dark .auth-card,
+body.dark .create-post,
+body.dark .stories,
+body.dark .post {
+  background: #14213a;
+}
+
+body.dark input,
+body.dark textarea {
+  background: #0b172c;
+  color: white;
+  border-color: #34415c;
+}
+
+[hidden] {
+  display: none !important;
+}
