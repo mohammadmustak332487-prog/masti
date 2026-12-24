@@ -758,3 +758,243 @@ supabaseClient.auth.onAuthStateChange((event) => {
 });
 
 initializeApp();
+// ========================================
+// MASTI FOLLOW SYSTEM
+// ========================================
+
+async function loadFollowingIds() {
+  followingIds = new Set();
+
+  const { data, error } = await supabaseClient
+    .from("user_follows")
+    .select("following_id")
+    .eq("follower_id", currentUser.id);
+
+  if (error) {
+    console.error("Follow list:", error.message);
+    return;
+  }
+
+  (data || []).forEach(item => {
+    followingIds.add(item.following_id);
+  });
+}
+
+async function toggleFollow(userId, button) {
+  if (!currentUser || userId === currentUser.id) return;
+
+  button.disabled = true;
+
+  try {
+    if (followingIds.has(userId)) {
+      const { error } = await supabaseClient
+        .from("user_follows")
+        .delete()
+        .eq("follower_id", currentUser.id)
+        .eq("following_id", userId);
+
+      if (error) throw error;
+
+      followingIds.delete(userId);
+      button.textContent = "＋ Follow";
+      button.classList.remove("following");
+    } else {
+      const { error } = await supabaseClient
+        .from("user_follows")
+        .insert({
+          follower_id: currentUser.id,
+          following_id: userId
+        });
+
+      if (error) throw error;
+
+      followingIds.add(userId);
+      button.textContent = "✓ Following";
+      button.classList.add("following");
+    }
+
+    if (!document.getElementById("profilePage").hidden) {
+      loadProfile();
+    }
+  } catch (error) {
+    alert("Follow update failed: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+
+// ========================================
+// MASTI STORY UPLOAD
+// ========================================
+
+async function createStory() {
+  const input = document.getElementById("storyFile");
+  const file = input.files[0];
+
+  if (!file || !currentUser) return;
+
+  const allowed = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "video/mp4",
+    "video/webm",
+    "video/quicktime"
+  ];
+
+  if (!allowed.includes(file.type)) {
+    alert("Please select a supported image or video.");
+    input.value = "";
+    return;
+  }
+
+  if (file.size > 50 * 1024 * 1024) {
+    alert("Maximum story size is 50 MB.");
+    input.value = "";
+    return;
+  }
+
+  const extension = file.name.split(".").pop().toLowerCase();
+  const filePath =
+    currentUser.id + "/" +
+    Date.now() + "-" +
+    Math.random().toString(36).slice(2) +
+    "." + extension;
+
+  try {
+    const { error: uploadError } = await supabaseClient.storage
+      .from("masti-stories")
+      .upload(filePath, file, {
+        upsert: false,
+        contentType: file.type
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { data } = supabaseClient.storage
+      .from("masti-stories")
+      .getPublicUrl(filePath);
+
+    const mediaType = file.type.startsWith("video/")
+      ? "video"
+      : "image";
+
+    const { error } = await supabaseClient
+      .from("user_stories")
+      .insert({
+        user_id: currentUser.id,
+        media_url: data.publicUrl,
+        media_type: mediaType
+      });
+
+    if (error) {
+      await supabaseClient.storage
+        .from("masti-stories")
+        .remove([filePath]);
+
+      throw error;
+    }
+
+    alert("Your Story is live!");
+    await loadStories();
+
+  } catch (error) {
+    alert("Story upload failed: " + error.message);
+  } finally {
+    input.value = "";
+  }
+}
+
+
+// ========================================
+// LOAD REAL STORIES
+// ========================================
+
+async function loadStories() {
+  const area = document.getElementById("storyList");
+  if (!area || !currentUser) return;
+
+  area.innerHTML = "<p>Loading stories...</p>";
+
+  try {
+    const { data: stories, error } = await supabaseClient
+      .from("user_stories")
+      .select("id,user_id,media_url,media_type,created_at,expires_at")
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    const userIds = [...new Set((stories || []).map(s => s.user_id))];
+    let profileMap = {};
+
+    if (userIds.length) {
+      const { data: profiles, error: profileError } = await supabaseClient
+        .from("profiles")
+        .select("id,username")
+        .in("id", userIds);
+
+      if (profileError) throw profileError;
+
+      (profiles || []).forEach(profile => {
+        profileMap[profile.id] = profile.username;
+      });
+    }
+
+    area.innerHTML = "";
+
+    const myButton = document.createElement("button");
+    myButton.className = "story-user";
+    myButton.innerHTML =
+      '<span class="story-placeholder">＋</span><small>Your Story</small>';
+    myButton.onclick = () => document.getElementById("storyFile").click();
+    area.appendChild(myButton);
+
+    const seenUsers = new Set();
+
+    (stories || []).forEach(story => {
+      if (seenUsers.has(story.user_id)) return;
+      seenUsers.add(story.user_id);
+
+      const username = profileMap[story.user_id] || "MASTI User";
+      const item = document.createElement("button");
+      item.className = "story-user";
+
+      const avatar = document.createElement("span");
+      avatar.className = "story-placeholder";
+      avatar.textContent = username.charAt(0).toUpperCase();
+
+      const label = document.createElement("small");
+      label.textContent = username;
+
+      item.append(avatar, label);
+
+      item.onclick = () => {
+        const userStories = stories.filter(
+          s => s.user_id === story.user_id
+        );
+
+        const storyUrls = userStories.map(s => s.media_url);
+        const message = username + "'s Story:\n\n" +
+          storyUrls.join("\n");
+
+        alert(message);
+
+        window.open(story.media_url, "_blank", "noopener");
+      };
+
+      area.appendChild(item);
+    });
+
+    if (!stories || !stories.length) {
+      const empty = document.createElement("small");
+      empty.textContent = "No active stories yet.";
+      area.appendChild(empty);
+    }
+
+  } catch (error) {
+    area.textContent = "Could not load stories: " + error.message;
+  }
+}
