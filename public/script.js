@@ -904,3 +904,4 @@ function openStory(index) {
   }
 
   render
+  alert("MASTI JavaScript Working!");
