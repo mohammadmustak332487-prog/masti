@@ -717,3 +717,61 @@ button {
     padding: 15px;
   }
 }
+
+/* =================================
+   MASTI - VIDEO & POST SIZE FIX
+   ================================= */
+
+.post-card {
+  width: 100%;
+  max-width: 520px;
+  margin: 16px auto;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.post-media {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 480px;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  background: #000;
+}
+
+/* Video size */
+.post-card video.post-media {
+  width: 100%;
+  height: auto;
+  max-height: 480px;
+  aspect-ratio: 4 / 5;
+  object-fit: contain;
+  background: #000;
+}
+
+/* Reels */
+#reelsFeed video.post-media {
+  max-height: 600px;
+  aspect-ratio: 9 / 16;
+  object-fit: contain;
+}
+
+/* Mobile screen */
+@media (max-width: 600px) {
+  .post-card {
+    max-width: 100%;
+    margin: 12px auto;
+    border-radius: 12px;
+  }
+
+  .post-media,
+  .post-card video.post-media {
+    max-height: 420px;
+  }
+
+  #reelsFeed video.post-media {
+    max-height: 520px;
+  }
+}
