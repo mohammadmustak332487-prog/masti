@@ -351,9 +351,26 @@ function makePostCard(post, username) {
   card.className = "post";
 
   const heading = document.createElement("h3");
-  heading.textContent = "◉ @" + username;
-  card.appendChild(heading);
+heading.textContent = "◉ @" + username;
+card.appendChild(heading);
 
+if (post.user_id !== currentUser.id) {
+  const followButton = document.createElement("button");
+  followButton.className = "follow-btn";
+
+  const isFollowing = followingIds.has(post.user_id);
+  followButton.textContent = isFollowing
+    ? "✓ Following"
+    : "＋ Follow";
+
+  if (isFollowing) followButton.classList.add("following");
+
+  followButton.onclick = () => {
+    toggleFollow(post.user_id, followButton);
+  };
+
+  card.appendChild(followButton);
+}
   if (post.caption) {
     const caption = document.createElement("p");
     caption.textContent = post.caption;
@@ -656,28 +673,57 @@ async function loadReels() {
 async function loadProfile() {
   if (!currentUser) return;
 
-  const { data: profile } = await supabaseClient
-    .from("profiles")
-    .select("username")
-    .eq("id", currentUser.id)
-    .maybeSingle();
+  try {
+    const { data: profile, error: profileError } = await supabaseClient
+      .from("profiles")
+      .select("username")
+      .eq("id", currentUser.id)
+      .maybeSingle();
 
-  document.getElementById("profileUsername").textContent =
-    "@" + (profile?.username || "MASTI User");
+    if (profileError) throw profileError;
 
-  const posts = await getPosts();
-  const mine = posts.filter(p => p.user_id === currentUser.id);
+    document.getElementById("profileUsername").textContent =
+      "@" + (profile?.username || "MASTI User");
 
-  document.getElementById("myPostCount").textContent = mine.length;
+    const posts = await getPosts();
+    const mine = posts.filter(p => p.user_id === currentUser.id);
 
-  const area = document.getElementById("myPosts");
-  area.innerHTML = "";
+    document.getElementById("myPostCount").textContent = mine.length;
 
-  mine.forEach(post => {
-    area.appendChild(makePostCard(post, post.username));
-  });
+    const { count: followers, error: followerError } =
+      await supabaseClient
+        .from("user_follows")
+        .select("*", { count: "exact", head: true })
+        .eq("following_id", currentUser.id);
+
+    if (followerError) throw followerError;
+
+    const { count: following, error: followingError } =
+      await supabaseClient
+        .from("user_follows")
+        .select("*", { count: "exact", head: true })
+        .eq("follower_id", currentUser.id);
+
+    if (followingError) throw followingError;
+
+    document.getElementById("myFollowersCount").textContent =
+      followers || 0;
+
+    document.getElementById("myFollowingCount").textContent =
+      following || 0;
+
+    const area = document.getElementById("myPosts");
+    area.innerHTML = "";
+
+    mine.forEach(post => {
+      area.appendChild(makePostCard(post, post.username));
+    });
+
+  } catch (error) {
+    console.error("Profile error:", error.message);
+    alert("Profile could not load: " + error.message);
+  }
 }
-
 
 // ========================================
 // SEARCH
@@ -739,7 +785,9 @@ async function initializeApp() {
 
   if (data.session?.user) {
     currentUser = data.session.user;
+    
     await ensureProfile(currentUser);
+    await loadFollowingIds();
     showApp();
   } else {
     currentUser = null;
