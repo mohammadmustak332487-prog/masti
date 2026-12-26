@@ -1,0 +1,14 @@
+
+{
+  "name": "masti-social",
+  "version": "1.0.0",
+  "description": "MASTI Social Media Platform",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "express": "^4.21.2"
+  }
+}
